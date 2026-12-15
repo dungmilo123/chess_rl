@@ -62,6 +62,9 @@ class ResidualBlock(nn.Module):
 class ChessNetwork(nn.Module):
     def __init__(self, num_res_blocks=8, num_filters=128, num_policy_planes=73):
         super(ChessNetwork, self).__init__()
+        self.num_res_blocks = num_res_blocks
+        self.num_filters = num_filters
+        self.num_policy_planes = num_policy_planes
         self.conv_block = nn.Sequential(
             nn.Conv2d(18, num_filters, kernel_size=3, stride=1, padding=1, bias=False),
             nn.BatchNorm2d(num_filters),
@@ -86,11 +89,11 @@ class ChessNetwork(nn.Module):
             x = res_block(x)
         # Policy Head
         policy_logits = self.policy_conv(x)
-        policy_logits = policy_logits.view(-1, 73 * 8 * 8)
+        policy_logits = policy_logits.reshape(-1, self.num_policy_planes * 8 * 8)
 
         # Value Head
         value = F.relu(self.value_bn(self.value_conv(x)))
-        value = value.view(-1, 32 * 8 * 8)
+        value = value.reshape(-1, 32 * 8 * 8)
         value = F.relu(self.value_fc1(value))
         value = torch.tanh(self.value_fc2(value))
 
